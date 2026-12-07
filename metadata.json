@@ -1,0 +1,6 @@
+{
+  "name": "پیک بله",
+  "description": "اپلیکیشن متصل به ربات بله برای دریافت و نمایش همگانی پیام‌ها، تصاویر و فایل‌های ربات",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

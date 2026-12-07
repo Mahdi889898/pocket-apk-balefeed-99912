@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'baziiiii8898@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidMediaType(mediaType) {
+      return mediaType in ['TEXT', 'PHOTO', 'VIDEO', 'DOCUMENT', 'AUDIO', 'VOICE'];
+    }
+
+    function isValidBotMeta(data) {
+      return data.visibility == 'public' &&
+             data.botId is int && data.botId >= 0 &&
+             data.botName is string && data.botName.size() >= 1 && data.botName.size() <= 100 &&
+             data.botUsername is string && data.botUsername.size() <= 64 &&
+             data.totalPosts is int && data.totalPosts >= 0 &&
+             data.updatedByUid is string && isValidId(data.updatedByUid) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBotPost(data) {
+      return data.visibility == 'public' &&
+             data.baleUpdateId is int && data.baleUpdateId >= 0 &&
+             data.baleMessageId is int && data.baleMessageId >= 0 &&
+             data.baleChatId is int &&
+             data.baleDateEpoch is int && data.baleDateEpoch >= 0 &&
+             data.authorUid is string && isValidId(data.authorUid) &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+             (!('chatTitle' in data) || (data.chatTitle is string && data.chatTitle.size() <= 120)) &&
+             data.mediaType is string && isValidMediaType(data.mediaType) &&
+             data.text is string && data.text.size() <= 4096 &&
+             (!('mediaFileId' in data) || (data.mediaFileId is string && data.mediaFileId.size() <= 300)) &&
+             (!('mediaFilePath' in data) || (data.mediaFilePath is string && data.mediaFilePath.size() <= 500)) &&
+             (!('mediaFileName' in data) || (data.mediaFileName is string && data.mediaFileName.size() <= 255)) &&
+             (!('mediaMimeType' in data) || (data.mediaMimeType is string && data.mediaMimeType.size() <= 120)) &&
+             (!('mediaFileSize' in data) || (data.mediaFileSize is int && data.mediaFileSize >= 0)) &&
+             (!('mediaDurationSec' in data) || (data.mediaDurationSec is int && data.mediaDurationSec >= 0)) &&
+             data.pinned is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.postId is string && isValidId(data.postId) &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+             data.mediaType is string && isValidMediaType(data.mediaType) &&
+             data.text is string && data.text.size() <= 4096 &&
+             (!('mediaFilePath' in data) || (data.mediaFilePath is string && data.mediaFilePath.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminEntry(data) {
+      return data.adminUid is string && isValidId(data.adminUid) &&
+             data.grantedByUid is string && isValidId(data.grantedByUid) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /bot_meta/{metaId} {
+      allow get: if isSignedIn() && isValidId(metaId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isSignedIn() &&
+                       isValidId(metaId) &&
+                       isAdmin() &&
+                       isValidBotMeta(incoming()) &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['visibility', 'botId', 'botName', 'botUsername', 'totalPosts', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['visibility', 'botId', 'botName', 'botUsername', 'totalPosts', 'updatedByUid', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() &&
+                       isValidId(metaId) &&
+                       isAdmin() &&
+                       isValidBotMeta(incoming()) &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['botId', 'botName', 'botUsername', 'totalPosts', 'updatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /bot_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isAdmin() &&
+                       isValidBotPost(incoming()) &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().keys().hasAll(['visibility', 'baleUpdateId', 'baleMessageId', 'baleChatId', 'baleDateEpoch', 'authorUid', 'senderName', 'mediaType', 'text', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['visibility', 'baleUpdateId', 'baleMessageId', 'baleChatId', 'baleDateEpoch', 'authorUid', 'senderName', 'chatTitle', 'mediaType', 'text', 'mediaFileId', 'mediaFilePath', 'mediaFileName', 'mediaMimeType', 'mediaFileSize', 'mediaDurationSec', 'pinned', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isAdmin() &&
+                       isValidBotPost(incoming()) &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().baleMessageId == existing().baleMessageId &&
+                       incoming().baleChatId == existing().baleChatId &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'senderName', 'chatTitle', 'mediaType', 'mediaFileId', 'mediaFilePath', 'mediaFileName', 'mediaMimeType', 'mediaFileSize', 'mediaDurationSec', 'baleUpdateId', 'baleDateEpoch', 'updatedAt'])
+                       );
+      allow delete: if isSignedIn() && isValidId(postId) && isAdmin();
+    }
+
+    match /users/{userId}/bookmarks/{postId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(postId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(postId) &&
+                       request.auth.uid == userId &&
+                       isValidBookmark(incoming()) &&
+                       incoming().postId == postId &&
+                       incoming().keys().hasAll(['postId', 'senderName', 'mediaType', 'text', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['postId', 'senderName', 'mediaType', 'text', 'mediaFilePath', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(postId) &&
+                       request.auth.uid == userId &&
+                       isValidBookmark(incoming()) &&
+                       incoming().postId == existing().postId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['senderName', 'mediaType', 'text', 'mediaFilePath', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && isValidId(postId) && request.auth.uid == userId;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isBootstrappedAdmin());
+      allow list: if false;
+      allow create: if isBootstrappedAdmin() &&
+                       isValidId(adminUid) &&
+                       isValidAdminEntry(incoming()) &&
+                       incoming().adminUid == adminUid &&
+                       incoming().grantedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['adminUid', 'grantedByUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['adminUid', 'grantedByUid', 'createdAt']);
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+  }
+}

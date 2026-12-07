@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "BotMeta": {
+      "title": "BotMeta",
+      "description": "Public metadata about the connected Bale Messenger bot.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Visibility scope for all signed-in readers."
+        },
+        "botId": {
+          "type": "integer",
+          "description": "Numeric Bale bot identifier returned by getMe."
+        },
+        "botName": {
+          "type": "string",
+          "description": "Display name of the Bale bot."
+        },
+        "botUsername": {
+          "type": "string",
+          "description": "Public handle of the Bale bot without leading @."
+        },
+        "totalPosts": {
+          "type": "integer",
+          "description": "Count of synced posts."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the admin who last synced the bot."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when metadata was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest sync (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "visibility",
+        "botId",
+        "botName",
+        "botUsername",
+        "totalPosts",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BotPost": {
+      "title": "BotPost",
+      "description": "A broadcast post synced from the connected Bale bot for all app users.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Visibility scope for all signed-in readers."
+        },
+        "baleUpdateId": {
+          "type": "integer",
+          "description": "Bale update_id."
+        },
+        "baleMessageId": {
+          "type": "integer",
+          "description": "Bale message_id."
+        },
+        "baleChatId": {
+          "type": "integer",
+          "description": "Bale chat ID."
+        },
+        "baleDateEpoch": {
+          "type": "integer",
+          "description": "Original Bale message timestamp in Unix epoch seconds."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "UID of the admin that synced this post."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display name of the sender or channel."
+        },
+        "chatTitle": {
+          "type": "string",
+          "description": "Optional Bale channel or chat title."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["TEXT", "PHOTO", "VIDEO", "DOCUMENT", "AUDIO", "VOICE"],
+          "description": "Classified media payload type."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text or media caption."
+        },
+        "mediaFileId": {
+          "type": "string",
+          "description": "Optional Bale file_id."
+        },
+        "mediaFilePath": {
+          "type": "string",
+          "description": "Optional Bale file_path resolved via getFile."
+        },
+        "mediaFileName": {
+          "type": "string",
+          "description": "Optional original attachment filename."
+        },
+        "mediaMimeType": {
+          "type": "string",
+          "description": "Optional MIME type."
+        },
+        "mediaFileSize": {
+          "type": "integer",
+          "description": "Optional file size in bytes."
+        },
+        "mediaDurationSec": {
+          "type": "integer",
+          "description": "Optional audio/video duration in seconds."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether this post is pinned at the top of the feed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when post was synced (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when post was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "visibility",
+        "baleUpdateId",
+        "baleMessageId",
+        "baleChatId",
+        "baleDateEpoch",
+        "authorUid",
+        "senderName",
+        "mediaType",
+        "text",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A user's saved post reference from the Bale bot feed.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "description": "Document ID of the bookmarked BotPost."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Snapshot of sender name."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["TEXT", "PHOTO", "VIDEO", "DOCUMENT", "AUDIO", "VOICE"],
+          "description": "Snapshot of media type."
+        },
+        "text": {
+          "type": "string",
+          "description": "Snapshot of post text or caption."
+        },
+        "mediaFilePath": {
+          "type": "string",
+          "description": "Optional Bale file_path for preview."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmark was updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "postId",
+        "senderName",
+        "mediaType",
+        "text",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Authorized admin UID granted by the bootstrapped app owner.",
+      "type": "object",
+      "properties": {
+        "adminUid": {
+          "type": "string",
+          "description": "UID of the authorized admin."
+        },
+        "grantedByUid": {
+          "type": "string",
+          "description": "UID of the owner who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin entry was created."
+        }
+      },
+      "required": ["adminUid", "grantedByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/bot_meta/{metaId}": {
+      "schema": { "$ref": "#/entities/BotMeta" },
+      "description": "Public metadata document for the connected Bale bot."
+    },
+    "/bot_posts/{postId}": {
+      "schema": { "$ref": "#/entities/BotPost" },
+      "description": "Shared broadcast posts synced from the Bale bot."
+    },
+    "/users/{userId}/bookmarks/{postId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Per-user saved bookmarks."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Admin role allowlist managed by the bootstrapped owner."
+    }
+  }
+}
